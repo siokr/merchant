@@ -1,0 +1,20 @@
+# 本地开发覆盖配置（示例）
+#
+# 用法：
+#   1. 复制本文件为 application-local.yml
+#   2. 填入自己的数据库口令
+#   3. application-local.yml 已被 .gitignore 排除，不会进入版本库
+#
+# 也可以完全不用这个文件，改为设置环境变量：
+#   DB_URL / DB_USER / DB_PASSWORD / SERVER_PORT / LOG_LEVEL
+#   （application.yml 的默认值是空口令，适用于无口令的本地 MySQL）
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/merchant_sim?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:change-me}
+
+logging:
+  level:
+    com.sim.merchant: info

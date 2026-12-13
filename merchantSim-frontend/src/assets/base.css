@@ -1,0 +1,416 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap');
+
+/* === Merchant Sim: Ancient Trade Visual System v2 === */
+
+:root {
+  /* -- Palette: Parchment & Ink -- */
+  --ink-900: #1a1410;
+  --ink-800: #2c2420;
+  --ink-700: #3d3430;
+  --ink-600: #5c5248;
+  --ink-500: #766b5f;
+  --ink-400: #a09888;
+  --ink-300: #bcb3a4;
+  --ink-200: #d4cec4;
+
+  --parchment: #f5efe0;
+  --parchment-light: #faf7f0;
+  --parchment-dark: #e8dfc8;
+
+  --gold: #c9a84c;
+  --gold-light: #e8d48b;
+  --gold-dark: #7a5a10;
+
+  --jade: #5b8c5a;
+  --jade-light: #7fba7e;
+  --jade-bg: #e8f5e8;
+
+  --cinnabar: #b04030;
+  --cinnabar-light: #d46555;
+  --cinnabar-bg: #fdf0ee;
+
+  --amber: #d4922a;
+  --amber-light: #f0b84d;
+  --amber-bg: #fef7e8;
+
+  --sky: #5a7fa0;
+  --sky-bg: #eaf2f8;
+
+  /* -- Game Semantic Tokens -- */
+  --color-hp: var(--jade);
+  --color-currency: var(--gold-dark);
+  --color-danger-zone: var(--cinnabar);
+  --color-safe-zone: var(--jade);
+  --color-rare: #8b5cf6;
+  --color-event: var(--amber);
+
+  --risk-low: var(--jade);
+  --risk-mid: var(--amber);
+  --risk-high: var(--cinnabar);
+  --risk-bg-low: var(--jade-bg);
+  --risk-bg-mid: var(--amber-bg);
+  --risk-bg-high: var(--cinnabar-bg);
+
+  --text-label: var(--ink-500);
+  --text-stat: var(--ink-800);
+  --text-narrative: var(--ink-600);
+
+  /* -- Base Semantic Tokens -- */
+  --bg-page: var(--parchment-light);
+  --bg-card: var(--parchment);
+  --bg-card-hover: #f0e9d6;
+
+  /* -- Artifact Surface Tokens -- */
+  --surface-scroll: linear-gradient(145deg, #fbf4df 0%, #eadbb9 100%);
+  --surface-ledger: #fff9eb;
+  --surface-map: #efe0bd;
+  --surface-tag: #f0dfb9;
+  --surface-notice: #fff4d2;
+  --surface-overlay-ink: rgba(26, 20, 16, 0.72);
+
+  --border-ink-soft: rgba(92, 82, 72, 0.18);
+  --border-gold-etched: rgba(122, 90, 16, 0.34);
+
+  --shadow-paper-lift: 0 10px 28px rgba(44, 36, 32, 0.11);
+  --shadow-map-depth: 0 14px 38px rgba(44, 36, 32, 0.18);
+  --shadow-seal: 0 6px 16px rgba(122, 90, 16, 0.24);
+  --shadow-selected: 0 0 0 2px rgba(201, 168, 76, 0.22), 0 10px 24px rgba(122, 90, 16, 0.18);
+
+  --text-primary: var(--ink-900);
+  --text-secondary: var(--ink-600);
+  --text-muted: var(--ink-400);
+  --border-light: var(--ink-200);
+
+  /* -- Radius scale -- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-btn-sm: 12px;
+  --radius-btn-md: 16px;
+  --radius-btn-lg: 24px;
+  --radius-badge: 20px;
+
+  /* -- Shadow system -- */
+  --shadow-card:  0 1px 3px rgba(44,36,32,0.06);
+  --shadow-float: 0 4px 16px rgba(44,36,32,0.1);
+  --shadow-glow:  0 0 20px rgba(201,168,76,0.3);
+  --shadow-map:   0 8px 32px rgba(44,36,32,0.15);
+  /* Legacy aliases */
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: 0 4px 12px rgba(44,36,32,0.08);
+  --shadow-lg: 0 8px 24px rgba(44,36,32,0.12);
+
+  /* -- Spacing system (8dp基准) -- */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* -- Typography -- */
+  --font-display: 'Noto Serif SC', serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* -- Vant overrides -- */
+  --van-primary-color: var(--gold-dark);
+  --van-success-color: var(--jade);
+  --van-danger-color: var(--cinnabar);
+  --van-warning-color: var(--amber);
+  --van-text-color: var(--text-primary);
+  --van-background: var(--bg-page);
+  --van-background-2: var(--parchment);
+  --van-border-color: var(--border-light);
+  --van-nav-bar-background: var(--parchment);
+  --van-nav-bar-text-color: var(--ink-800);
+  --van-tabbar-background: var(--parchment);
+  --van-button-primary-background: var(--gold-dark);
+  --van-button-primary-border-color: var(--gold-dark);
+  --van-card-background: var(--bg-card);
+  --van-cell-background: var(--bg-card);
+  --van-tabbar-item-active-color: var(--gold-dark);
+  --van-tabbar-item-text-color: var(--ink-400);
+}
+
+/* -- Reset -- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  font-weight: normal;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  line-height: 1.6;
+  font-family: var(--font-body);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* -- Typography utility classes -- */
+.font-display { font-family: var(--font-display); }
+.text-hero   { font-size: 28px; }
+.text-title  { font-size: 20px; }
+.text-body   { font-size: 14px; }
+.text-caption { font-size: 12px; }
+.text-micro   { font-size: 10px; }
+
+/* -- Card base -- */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-light);
+}
+
+/* -- Artifact surface utilities -- */
+.merchant-panel {
+  position: relative;
+  background: var(--surface-scroll);
+  border: 1px solid var(--border-ink-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-paper-lift);
+  overflow: hidden;
+}
+
+.merchant-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(201,168,76,0.10), transparent 26%),
+    radial-gradient(circle at 85% 12%, rgba(176,64,48,0.06), transparent 22%),
+    linear-gradient(90deg, rgba(92,82,72,0.035) 1px, transparent 1px);
+  background-size: auto, auto, 28px 100%;
+  opacity: 0.75;
+}
+
+.ledger-sheet {
+  position: relative;
+  background: var(--surface-ledger);
+  border: 1px solid var(--border-ink-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.route-slip {
+  position: relative;
+  background: linear-gradient(135deg, #fff8e6 0%, #ead8ad 100%);
+  border: 1px solid var(--border-gold-etched);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.route-slip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 999px 999px 0;
+  background: var(--gold-dark);
+  opacity: 0.55;
+}
+
+.seal-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 3px 9px;
+  color: var(--gold-dark);
+  background: rgba(201, 168, 76, 0.14);
+  border: 1px solid var(--border-gold-etched);
+  border-radius: var(--radius-badge);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.ink-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-ink-soft), transparent);
+}
+
+.gold-action {
+  color: #fff;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border: 1px solid rgba(122, 90, 16, 0.32);
+  box-shadow: var(--shadow-seal);
+}
+
+.danger-stamp {
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
+  border: 1px solid rgba(176, 64, 48, 0.22);
+}
+
+.risk-low { color: var(--risk-low); background: var(--risk-bg-low); }
+.risk-mid { color: var(--risk-mid); background: var(--risk-bg-mid); }
+.risk-high { color: var(--risk-high); background: var(--risk-bg-high); }
+
+/* === Transitions === */
+
+/* -- Page Transition -- */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* -- Modal Transition (spring) -- */
+.modal-enter-active {
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.modal-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.modal-enter-from {
+  opacity: 0;
+  transform: scale(0.92);
+}
+.modal-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+/* -- Tab Content Transition -- */
+.tab-enter-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.tab-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.tab-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.tab-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* -- Toast/Slide Down -- */
+.slide-down-enter-active {
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.slide-down-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.slide-down-enter-from {
+  opacity: 0;
+  transform: translateY(-24px);
+}
+.slide-down-leave-to {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+/* -- Stagger fade-in for lists -- */
+.stagger-item {
+  opacity: 0;
+  animation: fadeInUp 0.35s ease forwards;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* === Animations === */
+
+/* -- Button press -- */
+.btn-press:active {
+  transform: scale(0.96);
+  transition: transform 0.08s ease;
+}
+
+/* -- Card hover (desktop) -- */
+@media (hover: hover) {
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-float);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+}
+
+/* -- Pulse (city node breathing) -- */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(201,168,76,0.3); }
+  50%      { box-shadow: 0 0 24px rgba(201,168,76,0.6); }
+}
+
+/* -- Dash flow (route line) -- */
+@keyframes dash-flow {
+  to { stroke-dashoffset: -20; }
+}
+
+/* -- Number change transition -- */
+.number-flow {
+  transition: color 0.3s ease;
+}
+.number-flow.up   { color: var(--jade); }
+.number-flow.down { color: var(--cinnabar); }
+
+/* === Widescreen Adaptation === */
+:root {
+  --app-max-width: 480px;
+}
+
+@media (min-width: 768px) {
+  body {
+    background: var(--ink-200);
+  }
+
+  /* Centered phone-frame container */
+  .app-container {
+    max-width: var(--app-max-width);
+    margin: 0 auto;
+    background: var(--bg-page);
+    min-height: 100vh;
+    box-shadow: 0 0 60px rgba(26, 20, 16, 0.25);
+    position: relative;
+  }
+
+  /* Bottom tab bar constrained to container width */
+  .bottom-tab-bar {
+    max-width: var(--app-max-width);
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 100%;
+  }
+
+  /* Map fullscreen should break out of container */
+  .trade-map-container.fullscreen {
+    /* Override container constraint — fill viewport */
+    left: 16px !important;
+    right: 16px !important;
+  }
+}
+
+/* === Reduced motion === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

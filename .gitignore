@@ -1,0 +1,48 @@
+# ===== 构建产物 =====
+target/
+dist/
+dist-ssr/
+*.class
+*.jar
+!**/maven-wrapper.jar
+
+# ===== 依赖 =====
+node_modules/
+.pnpm-store/
+
+# ===== 运行时数据（上传文件、日志不属于源码） =====
+uploads/
+**/uploads/
+logs/
+*.log
+
+# ===== 环境变量与本地配置（绝不要提交） =====
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+*.local
+
+# ===== 编辑器与系统文件 =====
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+*.swp
+
+# ===== 工具缓存与报告 =====
+.eslintcache
+coverage/
+__screenshots__/
+.vite/
+*.tsbuildinfo
+
+# ===== AI 协作工具残留（不应进入版本库） =====
+.claude/
+.superpowers/
