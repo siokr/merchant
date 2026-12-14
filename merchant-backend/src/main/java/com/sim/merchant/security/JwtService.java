@@ -26,6 +26,9 @@ public class JwtService {
 
     private static final int MIN_SECRET_BYTES = 32;
 
+    /** 与 application.yml 中的默认值保持一致，用于在启动日志里提醒「未覆盖密钥」 */
+    private static final String DEV_DEFAULT_SECRET = "dev-only-change-me-please-32bytes-min!";
+
     private final SecretKey key;
     private final Duration ttl;
 
@@ -39,6 +42,11 @@ public class JwtService {
         }
         this.key = Keys.hmacShaKeyFor(bytes);
         this.ttl = Duration.ofHours(ttlHours);
+
+        if (DEV_DEFAULT_SECRET.equals(secret)) {
+            log.warn("当前使用内置的开发用 JWT 密钥，任何拿到仓库的人都能伪造令牌；"
+                + "部署到任何公开环境前，请通过环境变量 JWT_SECRET 覆盖（至少 32 字节）。");
+        }
     }
 
     /** 签发令牌，subject 为用户 ID。 */
