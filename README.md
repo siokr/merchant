@@ -11,6 +11,12 @@
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
+<p align="center">
+  <img src="docs/images/02-map.webp" width="250" alt="商路舆图：五座城市与路线危险度" />
+  <img src="docs/images/03-event.webp" width="250" alt="旅途事件：首次抵达、随机事件与结算明细" />
+  <img src="docs/images/05-intel.webp" width="250" alt="酒馆情报：其他城市物价与套利机会" />
+</p>
+
 ---
 
 ## 这是什么
@@ -21,6 +27,18 @@
 
 游戏的世界状态（城市物价、库存供给、活跃事件）是持续演化的：供给会随时间恢复，
 价格随稀缺度浮动，酒馆情报有有效期，城市事件会临时改变某些商品的价格。
+
+## 界面一览
+
+| 登录 | 市场行情 | 本城商栈 |
+|---|---|---|
+| <img src="docs/images/01-login.webp" width="230" alt="登录页" /> | <img src="docs/images/04-market.webp" width="230" alt="市场情报：当前城市物价与活跃事件" /> | <img src="docs/images/06-shop.webp" width="230" alt="商栈：买入价、重量、库存" /> |
+
+| 买入确认 | 商籍档案 |
+|---|---|
+| <img src="docs/images/07-trade.webp" width="230" alt="买入弹窗：单价、数量、应付与载重" /> | <img src="docs/images/08-profile.webp" width="230" alt="档案：属性、称号、成就入口" /> |
+
+> 截图来自实际运行的版本（本地 MySQL + Flyway 建库 + `npm run dev`），未经后期修图。
 
 ## 功能
 
