@@ -1,106 +1,61 @@
 package com.sim.merchant.controller;
 
-import com.sim.merchant.domain.User;
+import com.sim.merchant.domain.dto.UserDTO;
 import com.sim.merchant.service.ReputationService;
 import com.sim.merchant.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
-
+/**
+ * 玩家资料与排行榜。
+ *
+ * <p>认证相关（登录/注册）已迁到 {@code AuthController}；
+ * 所有写操作的目标用户一律取自令牌（{@code @RequestAttribute Integer userId}），
+ * 不再接受请求体里的 id —— 整改前 {@code PUT /api/users?id=别人} 可以直接改他人密码。</p>
+ */
 @RestController
 @RequestMapping("/api/users")
+@RequiredArgsConstructor
 public class UserController {
 
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private ReputationService reputationService;
+    private final UserService userService;
+    private final ReputationService reputationService;
 
     /**
-     * 用户登录
-     */
-    @PostMapping("/login")
-    public User login(@RequestBody User user) {
-        return userService.login(user);
-    }
-
-    /**
-     * 根据ID查询用户
+     * 根据 ID 查询用户（对外只暴露 {@link UserDTO}，不含密码）。
      */
     @GetMapping("/{id}")
-    public User findUserById(@PathVariable Integer id) {
-        return userService.findUserById(id);
+    public Result findUserById(@PathVariable Integer id) {
+        UserDTO user = UserDTO.from(userService.findUserById(id));
+        if (user == null) {
+            return Result.fail("用户不存在");
+        }
+        return Result.success(user);
     }
 
     /**
-     * 注册用户
-     */
-    @PostMapping
-    public Result insertUser(
-            @RequestParam("username") String username,
-            @RequestParam("password") String password,
-            @RequestParam(value = "signature", required = false) String signature,
-            @RequestParam(value = "stamina", defaultValue = "10") Integer stamina,
-            @RequestParam(value = "luck", defaultValue = "5") Integer luck,
-            @RequestParam(value = "charm", defaultValue = "5") Integer charm,
-            @RequestParam(value = "perception", defaultValue = "5") Integer perception,
-            @RequestParam(value = "avatar", required = false) MultipartFile avatar) {
-
-        User user = new User();
-        user.setUsername(username);
-        user.setPassword(password);
-        user.setSignature(signature);
-
-        // 数值平衡逻辑：防作弊
-        if (stamina + luck > 20) {
-            return Result.fail("属性点超标！体力+运气不能超过20点。");
-        }
-
-        // 初始化属性
-        user.setStamina(stamina);
-        user.setMaxStamina(stamina);
-        user.setLuck(luck);
-        user.setCharm(charm);
-        user.setPerception(perception);
-        user.setCarryingCapacity(new BigDecimal("100.00"));
-        user.setCurrentCityId(1); // 默认洛阳
-
-        try {
-            boolean success = userService.register(user, avatar);
-            if (success) {
-                return Result.success(user);
-            } else {
-                return Result.fail("注册失败，请重试");
-            }
-        } catch (Exception e) {
-            return Result.fail(e.getMessage());
-        }
-    }
-
-    /**
-     * 更新用户信息
+     * 修改自己的资料。password 可选，提供则会重新哈希。
      */
     @PutMapping
-    public Result updateUser(
-            @RequestParam("id") Integer id,
-            @RequestParam("username") String username,
-            @RequestParam("password") String password,
-            @RequestParam("signature") String signature) {
-        User user = new User();
-        user.setId(id);
-        user.setUsername(username);
-        user.setPassword(password);
-        user.setSignature(signature);
-
-        userService.updateUser(user);
-        return Result.success(userService.findUserById(id));
+    public Result updateProfile(@RequestAttribute Integer userId,
+                                @RequestParam(value = "username", required = false) String username,
+                                @RequestParam(value = "password", required = false) String password,
+                                @RequestParam(value = "signature", required = false) String signature) {
+        return Result.success(
+            UserDTO.from(userService.updateProfile(userId, username, password, signature)));
     }
 
-    // 上传头像接口
+    /**
+     * 上传头像：只能改自己的（路径里的 id 必须与令牌一致）。
+     */
     @PostMapping("/{id}/avatar")
-    public Result updateAvatar(@PathVariable Integer id, @RequestParam("file") MultipartFile file) {
+    public Result updateAvatar(@RequestAttribute Integer userId,
+                               @PathVariable Integer id,
+                               @RequestParam("file") MultipartFile file) {
+        if (!userId.equals(id)) {
+            return Result.fail(Result.CODE_FORBIDDEN, "无权修改他人头像");
+        }
         try {
             String newAvatarUrl = userService.updateAvatar(id, file);
             return Result.success(newAvatarUrl);
@@ -109,7 +64,7 @@ public class UserController {
         }
     }
 
-    // 为前端获取排行榜
+    // 财富排行榜
     @GetMapping("/rank")
     public Result getRichList() {
         return Result.success(userService.getRichList());
@@ -130,5 +85,4 @@ public class UserController {
     public Result getReputation(@RequestAttribute Integer userId) {
         return Result.success(reputationService.getReputations(userId));
     }
-
 }

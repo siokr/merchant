@@ -53,6 +53,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, showSuccessToast } from 'vant'
 import { loginApi } from '../util/request.js'
+import { setSession } from '../util/auth'
 import { playerStore } from '../store/playerStore'
 
 const router = useRouter()
@@ -62,15 +63,15 @@ const password = ref('')
 const onSubmit = async () => {
   try {
     const res = await loginApi({ username: username.value, password: password.value })
-    if (res && res.id) {
+    if (res && res.success && res.data && res.data.token) {
+      setSession(res.data)
       showSuccessToast('欢迎回来，老板！')
-      localStorage.setItem('user', JSON.stringify(res))
-      playerStore.id = res.id
-      playerStore.username = res.username
-      playerStore.avatar = res.avatar
+      playerStore.id = res.data.user.id
+      playerStore.username = res.data.user.username
+      playerStore.avatar = res.data.user.avatar
       router.push('/home')
     } else {
-      showToast('账号或密码错误')
+      showToast((res && res.msg) || '账号或密码错误')
     }
   } catch (error) {
     showToast('登录服务异常')

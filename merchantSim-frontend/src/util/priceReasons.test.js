@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { getPriceReasonTags, getSourceTypeLabel, getReliabilityLabel, eventIconName } from './priceReasons.js'
+import { getPriceReasonTags, getSourceTypeLabel, getReliabilityLabel, eventIconName, eventTypeLabel } from './priceReasons.js'
 
 test('getPriceReasonTags - specialty only', () => {
   const goods = { isSpecialty: true, priceExplanation: {}, cityEvent: null }
@@ -97,4 +97,48 @@ test('eventIconName - known types matching backend CityEvent.eventType', () => {
 
 test('eventIconName - unknown defaults to alert-triangle', () => {
   assert.equal(eventIconName('未知类型'), 'alert-triangle')
+})
+
+// ===== 后端实际返回英文枚举后的映射（ROADMAP F7 / C12） =====
+
+test('getPriceReasonTags - maps backend scarcityLevel HIGH to 紧缺', () => {
+  const goods = { isSpecialty: false, priceExplanation: { scarcityLevel: 'HIGH' }, cityEvent: null }
+  assert.deepEqual(getPriceReasonTags(goods), [{ type: 'scarce', label: '紧缺' }])
+})
+
+test('getPriceReasonTags - maps backend scarcityLevel MEDIUM / LOW', () => {
+  assert.deepEqual(
+    getPriceReasonTags({ isSpecialty: false, priceExplanation: { scarcityLevel: 'MEDIUM' }, cityEvent: null }),
+    [{ type: 'scarce', label: '偏紧' }]
+  )
+  assert.deepEqual(
+    getPriceReasonTags({ isSpecialty: false, priceExplanation: { scarcityLevel: 'LOW' }, cityEvent: null }),
+    [{ type: 'ample', label: '充足' }]
+  )
+})
+
+test('getPriceReasonTags - maps event code famine to 欠收', () => {
+  const goods = { isSpecialty: false, priceExplanation: {}, cityEvent: { type: 'famine' } }
+  assert.deepEqual(getPriceReasonTags(goods), [{ type: 'event', label: '欠收' }])
+})
+
+test('eventTypeLabel - backend codes', () => {
+  assert.equal(eventTypeLabel('festival'), '节日庆典')
+  assert.equal(eventTypeLabel('famine'), '欠收')
+  assert.equal(eventTypeLabel('blockade'), '商路封锁')
+  assert.equal(eventTypeLabel('boom'), '经济繁荣')
+  assert.equal(eventTypeLabel('bandit_raid'), '山贼袭扰')
+  assert.equal(eventTypeLabel('overflow'), '商品过剩')
+})
+
+test('eventTypeLabel - unknown code falls through unchanged', () => {
+  assert.equal(eventTypeLabel('some_new_type'), 'some_new_type')
+  assert.equal(eventTypeLabel(''), '')
+  assert.equal(eventTypeLabel(null), '')
+})
+
+test('eventIconName - backend codes', () => {
+  assert.equal(eventIconName('festival'), 'sparkles')
+  assert.equal(eventIconName('famine'), 'sprout')
+  assert.equal(eventIconName('bandit_raid'), 'sword')
 })

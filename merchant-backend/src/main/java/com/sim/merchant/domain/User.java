@@ -1,5 +1,6 @@
 package com.sim.merchant.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -8,6 +9,13 @@ import java.time.LocalDateTime;
 public class User {
     private Integer id;
     private String username;
+    /**
+     * 密码哈希。
+     *
+     * <p>双重保险：对外统一走 {@code UserDTO}，同时用 {@code @JsonIgnore}
+     * 保证将来任何地方误把实体直接返回时也不会泄露哈希。</p>
+     */
+    @JsonIgnore
     private String password;
     private String avatar;
     private String signature;

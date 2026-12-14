@@ -25,20 +25,28 @@ public class UserService {
     private static final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private static final String BASE_URL = "http://localhost:8081/images/";
 
-    // 登录（2026-06-20 P3: BCrypt 验证）
-    public User login(User user) {
-        User dbUser = userMapper.findByUsername(user.getUsername());
-        if (dbUser == null) return null;
-        // 兼容旧明文密码：先 BCrypt 匹配，失败则明文匹配
-        if (encoder.matches(user.getPassword(), dbUser.getPassword())) {
+    /**
+     * 校验账号密码，成功返回用户，失败返回 {@code null}。
+     *
+     * <p>兼容创业初期的明文密码：一旦命中明文，立即升级为 BCrypt 再返回
+     * （迁移完成后再删除这段降级逻辑即可）。</p>
+     */
+    public User authenticate(String username, String password) {
+        if (username == null || username.isBlank() || password == null) {
+            return null;
+        }
+        User dbUser = userMapper.findByUsername(username);
+        if (dbUser == null || dbUser.getPassword() == null) {
+            return null;
+        }
+        if (encoder.matches(password, dbUser.getPassword())) {
             return dbUser;
         }
-        // 降级：明文比对（旧数据兼容）
-        if (user.getPassword().equals(dbUser.getPassword())) {
-            // 自动升级为 BCrypt 哈希
-            dbUser.setPassword(encoder.encode(user.getPassword()));
+        // 降级：明文比对（旧数据兼容），命中后自动升级
+        if (password.equals(dbUser.getPassword())) {
+            dbUser.setPassword(encoder.encode(password));
             userMapper.updateUser(dbUser);
-            log.info("用户 {} 密码已升级为 BCrypt", dbUser.getUsername());
+            log.info("用户 {} 的密码已升级为 BCrypt", dbUser.getUsername());
             return dbUser;
         }
         return null;
@@ -94,10 +102,22 @@ public class UserService {
         return userMapper.insertUser(user) > 0;
     }
 
-    // 更新用户 (普通信息)
-    public User updateUser(User user) {
-        userMapper.updateUser(user);
-        return userMapper.findUserById(user.getId());
+    /**
+     * 更新当前登录用户的可编辑资料。
+     *
+     * <p>只允许改自己的资料（userId 来自令牌）；密码若提供则必须重新哈希，
+     * 否则会把明文写进库。</p>
+     */
+    public User updateProfile(Integer userId, String username, String password, String signature) {
+        User patch = new User();
+        patch.setId(userId);
+        patch.setUsername(username);
+        patch.setSignature(signature);
+        if (password != null && !password.isBlank()) {
+            patch.setPassword(encoder.encode(password));
+        }
+        userMapper.updateUser(patch);
+        return userMapper.findUserById(userId);
     }
 
     public String updateAvatar(Integer userId, MultipartFile file) {

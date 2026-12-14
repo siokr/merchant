@@ -229,6 +229,7 @@
 import { ref, computed, onMounted, watch, inject, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { playerStore, syncFromServer, checkNewAchievements } from '../store/playerStore'
+import { getUser } from '../util/auth'
 import { getRoutes, doTravel, getTravelLogs, getPlayerStatus, doRest, getMyGoods, getAchievements, getLatestReport } from '../util/api'
 import { showToast } from 'vant'
 import {
@@ -497,9 +498,8 @@ async function handleRest(type) {
 }
 
 onMounted(async () => {
-  const localUser = localStorage.getItem('user')
-  if (localUser) {
-    const u = JSON.parse(localUser)
+  const u = getUser()
+  if (u) {
     playerStore.id = u.id; playerStore.username = u.username; playerStore.avatar = u.avatar
   }
   await refreshStatus()

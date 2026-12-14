@@ -56,27 +56,27 @@ test('formatExpiresIn: returns empty for invalid', () => {
 })
 
 test('formatSourceMeta: uses expiresAt for regular inquiry', () => {
-  const result = formatSourceMeta('free', '2026-06-21T14:30:00', 'B001', undefined)
+  const result = formatSourceMeta('free', '2026-06-21T14:30:00', undefined)
   assert.ok(result.startsWith('免费打听'))
-  assert.ok(result.includes('批次:B001'))
   assert.ok(result.includes('过期:'))
   assert.ok(result.includes('2026'))
 })
 
 test('formatSourceMeta: uses expiresInMinutes for deep inquiry', () => {
-  const result = formatSourceMeta('deep', null, null, 30)
+  const result = formatSourceMeta('deep', null, 30)
   assert.ok(result.startsWith('深度打听'))
   assert.ok(result.includes('30分钟后过期'))
 })
 
-test('formatSourceMeta: omits missing batchId', () => {
-  const result = formatSourceMeta('paid', '2026-06-21T14:30:00', null, undefined)
+test('formatSourceMeta: never exposes the internal batch id', () => {
+  // 整改前这里会把 "批次:d7a75ca8-68ac-44b6-a498-2163c8790bae" 直接显示给玩家
+  const result = formatSourceMeta('paid', '2026-06-21T14:30:00', undefined)
   assert.ok(result.startsWith('付费打听'))
   assert.ok(!result.includes('批次'))
-  assert.ok(result.includes('过期:'))
+  assert.ok(!/[0-9a-f]{8}-[0-9a-f]{4}/i.test(result))
 })
 
 test('formatSourceMeta: default sourceType when falsy', () => {
-  const result = formatSourceMeta(null, null, null, undefined)
+  const result = formatSourceMeta(null, null, undefined)
   assert.equal(result, '商队')
 })

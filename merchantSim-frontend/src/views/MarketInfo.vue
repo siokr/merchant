@@ -17,7 +17,7 @@
         <div class="event-header">
           <span class="event-type-badge">
             <component :is="pickEventIcon(ev)" :size="13" :stroke-width="1.5" />
-            {{ ev.eventType }}
+            {{ eventTypeLabel(ev.typeLabel || ev.eventType) }}
           </span>
           <span class="event-city font-display">{{ ev.cityName }}</span>
         </div>
@@ -143,7 +143,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { playerStore, syncFromServer, checkNewAchievements } from '../store/playerStore'
 import { getMarketIntel, buyGoods, getPlayerStatus, getAchievements } from '../util/api'
-import { getPriceReasonTags, getSourceTypeLabel, getReliabilityLabel, eventIconName } from '../util/priceReasons'
+import { getPriceReasonTags, getSourceTypeLabel, getReliabilityLabel, eventIconName, eventTypeLabel } from '../util/priceReasons'
 import { showToast } from 'vant'
 import {
   Coins,

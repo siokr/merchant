@@ -75,6 +75,8 @@ import { reactive, computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, showSuccessToast } from 'vant'
 import { registerApi } from '../util/request.js'
+import { setSession } from '../util/auth'
+import { playerStore } from '../store/playerStore'
 
 const router = useRouter()
 const fileList = ref([])
@@ -102,11 +104,16 @@ const onSubmit = async () => {
   }
   try {
     const res = await registerApi(formData)
-    if (res.success) {
-      showSuccessToast('注册成功！')
-      router.push('/login')
+    if (res && res.success && res.data && res.data.token) {
+      // 注册成功即登录，少一次手动输入
+      setSession(res.data)
+      playerStore.id = res.data.user.id
+      playerStore.username = res.data.user.username
+      playerStore.avatar = res.data.user.avatar
+      showSuccessToast('注册成功，欢迎上路！')
+      router.push('/home')
     } else {
-      showToast(res.msg || '注册失败')
+      showToast((res && res.msg) || '注册失败')
     }
   } catch (err) {
     showToast('注册服务出错')

@@ -1,6 +1,7 @@
 package com.sim.merchant.service;
 
 import com.sim.merchant.domain.User;
+import com.sim.merchant.util.CityEventTypes;
 import com.sim.merchant.mapper.CityEventMapper;
 import com.sim.merchant.mapper.CityGoodsPriceMapper;
 import com.sim.merchant.mapper.TavernIntelMapper;
@@ -98,6 +99,10 @@ public class MarketService {
 
         // 3. 活跃事件
         var activeEvents = cityEventMapper.findAllActive();
+        // 数据库存的是英文代码，返回前补上中文名称，避免前端直接显示 "famine"
+        for (var event : activeEvents) {
+            event.setTypeLabel(CityEventTypes.label(event.getEventType()));
+        }
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("currentCity", currentCity);

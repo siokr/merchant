@@ -36,10 +36,15 @@ export function formatExpiresIn(minutes) {
   return `${minutes}分钟后过期`
 }
 
-export function formatSourceMeta(sourceType, expiresAt, batchId, expiresInMinutes) {
+/**
+ * 情报来源徽标文案。
+ *
+ * 注意：不要展示后端内部的情报批次 UUID——那是实现细节，玩家看到只会困惑
+ * （见 ROADMAP C11）。
+ */
+export function formatSourceMeta(sourceType, expiresAt, expiresInMinutes) {
   const source = getSourceLabel(sourceType)
   const parts = [source]
-  if (batchId) parts.push(`批次:${batchId}`)
   const expiry = expiresInMinutes
     ? formatExpiresIn(expiresInMinutes)
     : formatExpiresAt(expiresAt)

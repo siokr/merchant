@@ -9,12 +9,6 @@ import java.util.Map;
 @Mapper
 public interface UserMapper {
 
-    @Select("SELECT id, username, avatar, signature, money, stamina, max_stamina, " +
-            "luck, charm, perception, carrying_capacity, current_city_id, create_time " +
-            "FROM m_user WHERE username = #{username} AND password = #{password}")
-    @Deprecated // 2026-06-20 P3: 改为 BCrypt 验证，请用 findByUsername + 外部比对
-    User login(User user);
-
     /** 仅按用户名查询（密码在 Service 层 BCrypt 验证） */
     @Select("SELECT id, username, password, avatar, signature, money, stamina, max_stamina, " +
             "luck, charm, perception, carrying_capacity, current_city_id, " +

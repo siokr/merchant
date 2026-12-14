@@ -36,6 +36,13 @@ mybatis-plus:
     db-config:
       id-type: auto
 
+app:
+  jwt:
+    # 生产环境必须通过环境变量 JWT_SECRET 覆盖；长度不足 32 字节时应用会拒绝启动
+    secret: ${JWT_SECRET:dev-only-change-me-please-32bytes-min!}
+    # 令牌有效期（小时），默认 7 天
+    ttl-hours: ${JWT_TTL_HOURS:168}
+
 logging:
   pattern:
     console: '%clr(%d{yyyy-MM-dd} [%thread] %-5level %logger{50} - %msg%n)'

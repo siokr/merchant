@@ -92,7 +92,8 @@ price   = basePrice × (1 + 稀缺度 + offset + 特产折扣 + 连续交易衰�
 
 ### 3. 服务端权威 + 全链路 BigDecimal
 
-- 身份、城市、价格、负重全部以服务端为准；
+- 身份由 Spring Security 校验服务端签发的 JWT 令牌，客户端无法通过改参数冒充他人；
+- 城市、价格、负重全部以服务端为准；
 - 所有金额使用 `BigDecimal` 与 `HALF_UP` 两位小数，禁止 `double`；
 - 属性不落冗余字段：有效负重 = 基础负重 + 道具加成，每次查询实时聚合。
 
@@ -101,6 +102,7 @@ price   = basePrice × (1 + 稀缺度 + offset + 特产折扣 + 连续交易衰�
 | 层 | 技术 |
 |---|---|
 | 后端 | Spring Boot 3.4 / JDK 17 / MyBatis-Plus 3.5 / Spring SpEL / Bean Validation |
+| 认证 | Spring Security + JWT（无状态，`Authorization: Bearer`） |
 | 数据库 | MySQL 8.0，Flyway 管理结构版本 |
 | 前端 | Vue 3（Composition API）/ Vite 7 / Vue Router 4 / Vant 4 / axios / lucide-vue-next |
 | 测试 | JUnit 5 + Mockito；前端 `node:test` |

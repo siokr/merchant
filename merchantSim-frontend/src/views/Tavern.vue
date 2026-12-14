@@ -188,7 +188,7 @@ async function doDeepInquiry(cityId) {
     const r = await inquireTavernPriceDeep(cityId)
     if (r.success) {
       deepVisible.value = false
-      sourceMeta.value = formatSourceMeta('deep', null, r.data.batchId, r.data.expiresInMinutes)
+      sourceMeta.value = formatSourceMeta('deep', null, r.data.expiresInMinutes)
       priceReports.value = [{
         cityId: r.data.cityId,
         cityName: r.data.cityName,
@@ -211,7 +211,7 @@ async function doInquirePrice() {
         freeRemaining.value = Math.max(0, r.data.freeLimit - r.data.freeUsed)
       }
       if (r.data.freeLimit != null) freeLimitVal.value = r.data.freeLimit
-      sourceMeta.value = formatSourceMeta(r.data.sourceType, r.data.expiresAt, r.data.batchId)
+      sourceMeta.value = formatSourceMeta(r.data.sourceType, r.data.expiresAt, r.data.expiresInMinutes)
       priceReports.value = r.data.reports || []
       priceVisible.value = true
     } else showToast(r.msg)

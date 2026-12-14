@@ -176,6 +176,7 @@ import { showConfirmDialog, showToast, showLoadingToast, closeToast } from 'vant
 import { updateAvatarApi } from '../util/request.js'
 import { getMyReports } from '../util/api.js'
 import { playerStore, clearState } from '../store/playerStore'
+import { clearSession, getUser } from '../util/auth'
 import {
   Coins, Heart, Sparkles, Star, Eye, Weight,
   Award, Trophy, BarChart3, ChevronRight, Building2, ArrowLeft, ScrollText
@@ -213,8 +214,8 @@ function formatNum(val) {
 }
 
 onMounted(() => {
-  const local = localStorage.getItem('user')
-  if (local) user.value = JSON.parse(local)
+  const current = getUser()
+  if (current) user.value = current
   else router.push('/login')
 })
 
@@ -233,7 +234,7 @@ const onAvatarUpdate = async (fileInfo) => {
 
 const logout = () => {
   showConfirmDialog({ title: '退出', message: '确定要退出游戏并返回登录页吗？' })
-    .then(() => { localStorage.removeItem('user'); clearState(); router.replace('/login') })
+    .then(() => { clearState(); clearSession(); router.replace('/login') })
     .catch(() => { })
 }
 </script>

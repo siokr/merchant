@@ -1,5 +1,6 @@
 package com.sim.merchant.task;
 
+import com.sim.merchant.util.CityEventTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,19 +25,19 @@ public class CityEventTask {
     private final JdbcTemplate jdbcTemplate;
     private final Random random = new Random();
 
-    // 城市事件模板
+    // 城市事件模板（中文名称见 CityEventTypes.label，不再在这里重复维护）
     private static final List<Map<String, Object>> EVENT_TYPES = List.of(
-        Map.of("type", "festival", "label", "🎉 节日庆典", "descTpl", "{city}举办盛大节日，{goods}需求激增！",
+        Map.of("type", CityEventTypes.FESTIVAL, "descTpl", "{city}举办盛大节日，{goods}需求激增！",
                "multMin", 1.30, "multMax", 1.50),
-        Map.of("type", "famine", "label", "🌾 欠收", "descTpl", "{city}今年收成不好，{goods}价格飞涨。",
+        Map.of("type", CityEventTypes.FAMINE, "descTpl", "{city}今年收成不好，{goods}价格飞涨。",
                "multMin", 1.20, "multMax", 1.35),
-        Map.of("type", "blockade", "label", "🚧 商路封锁", "descTpl", "{city}商路被封锁，{goods}供应短缺！",
+        Map.of("type", CityEventTypes.BLOCKADE, "descTpl", "{city}商路被封锁，{goods}供应短缺！",
                "multMin", 0.65, "multMax", 0.80),
-        Map.of("type", "boom", "label", "📈 经济繁荣", "descTpl", "{city}经济繁荣，{goods}价格全线走高。",
+        Map.of("type", CityEventTypes.BOOM, "descTpl", "{city}经济繁荣，{goods}价格全线走高。",
                "multMin", 1.15, "multMax", 1.30),
-        Map.of("type", "bandit_raid", "label", "⚔️ 山贼袭扰", "descTpl", "山贼袭扰{city}周边，铁器、武器急需！",
+        Map.of("type", CityEventTypes.BANDIT_RAID, "descTpl", "山贼袭扰{city}周边，铁器、武器急需！",
                "multMin", 1.25, "multMax", 1.40),
-        Map.of("type", "overflow", "label", "📦 商品过剩", "descTpl", "{city}{goods}大量到货，价格大跳水！",
+        Map.of("type", CityEventTypes.OVERFLOW, "descTpl", "{city}{goods}大量到货，价格大跳水！",
                "multMin", 0.70, "multMax", 0.85)
     );
 
