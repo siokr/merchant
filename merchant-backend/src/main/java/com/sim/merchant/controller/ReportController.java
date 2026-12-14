@@ -68,23 +68,4 @@ public class ReportController {
         return Result.success(reportService.getAvailableYears());
     }
 
-    /**
-     * 手动触发年度结算（调试/测试用，后续可加权限限制）
-     */
-    @PostMapping("/report/settle")
-    public Result manualSettle(@RequestAttribute Integer userId) {
-        try {
-            var user = reportService.getMyReports(userId);
-            int nextYear = (user != null && !user.isEmpty()) ? user.get(0).getYearNumber() + 1 : 1;
-            var report = reportService.settleAnnualReport(userId, nextYear);
-            return Result.success(Map.of(
-                "message", "年度结算完成！",
-                "yearNumber", report.getYearNumber(),
-                "ratingScore", report.getRatingScore(),
-                "titleAwarded", report.getTitleAwarded()
-            ));
-        } catch (Exception e) {
-            return Result.fail("结算失败: " + e.getMessage());
-        }
-    }
 }

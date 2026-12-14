@@ -67,6 +67,19 @@ export const getMarketIntel = () =>
 export const getAchievements = () =>
   axios.get('/achieve').then(r => r.data)
 
+// ===== 委托任务 =====
+export const getAvailableQuests = () =>
+  axios.get('/quest/available').then(r => r.data)
+
+export const acceptQuest = (questTemplateId) =>
+  axios.post('/quest/accept', { questTemplateId }).then(r => r.data)
+
+export const getMyQuests = () =>
+  axios.get('/quest/my').then(r => r.data)
+
+export const abandonQuest = (questId) =>
+  axios.post('/quest/abandon', { questId }).then(r => r.data)
+
 // ===== 排行榜增强 =====
 export const getRankByType = (type) =>
   axios.get('/users/rank/' + type).then(r => r.data)

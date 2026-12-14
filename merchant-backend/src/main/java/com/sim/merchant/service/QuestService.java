@@ -54,8 +54,20 @@ public class QuestService {
         int activeCount = getActiveCount(userId);
         int maxActive = 3;
 
+        // 已经接过的模板不再出现在可接列表里，避免同一份委托被重复接取、重复领赏
+        Set<Integer> activeTemplateIds = new HashSet<>();
+        try {
+            activeTemplateIds.addAll(jdbcTemplate.queryForList(
+                "SELECT quest_template_id FROM player_quest WHERE user_id = ? AND status = 'active'",
+                Integer.class, userId));
+        } catch (Exception ignored) {
+        }
+
         List<Map<String, Object>> result = new ArrayList<>();
         for (QuestTemplate qt : templates) {
+            if (activeTemplateIds.contains(qt.getId())) {
+                continue;
+            }
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("questTemplateId", qt.getId());
             item.put("title", qt.getTitle());
@@ -88,6 +100,13 @@ public class QuestService {
         User user = userMapper.findUserById(userId);
         if (!user.getCurrentCityId().equals(qt.getFromCityId())) {
             throw new RuntimeException("必须在任务发布城市接取");
+        }
+
+        Integer sameActive = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM player_quest WHERE user_id = ? AND status = 'active' AND quest_template_id = ?",
+            Integer.class, userId, questTemplateId);
+        if (sameActive != null && sameActive > 0) {
+            throw new RuntimeException("这份委托你已经接过了，先完成或放弃它");
         }
 
         PlayerQuest pq = new PlayerQuest();
@@ -128,8 +147,11 @@ public class QuestService {
     public List<Map<String, Object>> getMyQuests(Integer userId) {
         try {
             List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT * FROM player_quest WHERE user_id = ? AND status = 'active' " +
-                "ORDER BY expires_at ASC", userId
+                "SELECT pq.*, qt.title AS title, qt.difficulty AS difficulty " +
+                "FROM player_quest pq " +
+                "LEFT JOIN quest_template qt ON pq.quest_template_id = qt.id " +
+                "WHERE pq.user_id = ? AND pq.status = 'active' " +
+                "ORDER BY pq.expires_at ASC", userId
             );
             // 检查过期
             for (var row : rows) {
@@ -162,7 +184,9 @@ public class QuestService {
         List<Map<String, Object>> completed = new ArrayList<>();
         try {
             List<Map<String, Object>> activeQuests = jdbcTemplate.queryForList(
-                "SELECT * FROM player_quest WHERE user_id = ? AND status = 'active' AND to_city_id = ?",
+                "SELECT pq.*, qt.title AS title FROM player_quest pq " +
+                "LEFT JOIN quest_template qt ON pq.quest_template_id = qt.id " +
+                "WHERE pq.user_id = ? AND pq.status = 'active' AND pq.to_city_id = ?",
                 userId, arrivedCityId
             );
 
@@ -185,14 +209,31 @@ public class QuestService {
 
                 Integer requiredQty = ((Number) row.get("required_qty")).intValue();
                 if (available >= requiredQty) {
-                    // 完成！扣减商品
+                    // 完成！按行依次扣减商品：同一商品可能分散在多个来源城市的行里，
+                    // 只扣第一行会导致「总量够、单行不够」时扣不动（条件更新返回 0）。
+                    int remainingToDeliver = requiredQty;
                     for (var g : goodsList) {
-                        if (g.get("goods_id") != null &&
-                            Integer.valueOf(g.get("goods_id").toString()).equals(goodsId)) {
-                            Integer pgId = (Integer) g.get("id");
-                            playerGoodsMapper.reduceQuantity(pgId, requiredQty);
-                            break;
+                        if (remainingToDeliver <= 0) break;
+                        if (g.get("goods_id") == null ||
+                            !Integer.valueOf(g.get("goods_id").toString()).equals(goodsId)) {
+                            continue;
                         }
+                        int pgId = ((Number) g.get("id")).intValue();
+                        int have = ((Number) g.get("quantity")).intValue();
+                        int take = Math.min(have, remainingToDeliver);
+                        if (take <= 0) continue;
+                        if (playerGoodsMapper.reduceQuantity(pgId, take) > 0) {
+                            remainingToDeliver -= take;
+                            // 数量归零就删除，避免背包里出现「×0」的货物行
+                            var afterDelivery = playerGoodsMapper.selectById(pgId);
+                            if (afterDelivery != null && afterDelivery.getQuantity() != null
+                                && afterDelivery.getQuantity() <= 0) {
+                                playerGoodsMapper.deleteById(pgId);
+                            }
+                        }
+                    }
+                    if (remainingToDeliver > 0) {
+                        continue; // 理论不可达（上面已校验 available >= requiredQty），保险起见不结算
                     }
 
                     // 发放奖励
@@ -223,7 +264,7 @@ public class QuestService {
                     userMapper.updateUser(yearUpdate);
 
                     Map<String, Object> info = new LinkedHashMap<>();
-                    info.put("title", row.get("goods_name") + "委托完成");
+                    info.put("title", row.get("title") != null ? row.get("title") : row.get("goods_name"));
                     info.put("reward", reward);
                     completed.add(info);
                 }

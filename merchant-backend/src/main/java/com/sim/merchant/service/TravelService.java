@@ -410,6 +410,22 @@ public class TravelService {
         for (var qc : questCompletions) {
             bonusTriggers.add("✅ 委托完成：" + qc.get("title") + "！奖励+" + qc.get("reward") + "💰");
         }
+        // checkAndCompleteQuests 内部会另读一份 user 再发赏金，而本方法稍后会用内存里的
+        // user 整实体写回（updateUser）。如果不把赏金同步到内存对象，刚发的奖励就会被覆盖。
+        if (!questCompletions.isEmpty()) {
+            BigDecimal questReward = BigDecimal.ZERO;
+            for (var qc : questCompletions) {
+                Object reward = qc.get("reward");
+                if (reward instanceof BigDecimal bd) {
+                    questReward = questReward.add(bd);
+                } else if (reward != null) {
+                    questReward = questReward.add(new BigDecimal(reward.toString()));
+                }
+            }
+            user.setMoney(user.getMoney().add(questReward));
+            user.setYearQuestCount((user.getYearQuestCount() != null ? user.getYearQuestCount() : 0)
+                + questCompletions.size());
+        }
 
         // 路线套利衰减（2026-06-20 P2: 重复走同路线利润递减）
         BigDecimal routeDecayMult = getRouteDecayMultiplier(userId, routeId);
@@ -484,6 +500,12 @@ public class TravelService {
         }
 
         userMapper.updateUser(user);
+
+        // 把各种奖励/惩罚提示并入事件描述。整改前 bonusTriggers 只被填充、从未被使用，
+        // 导致「委托完成 +N 金」「获得伙伴」「护卫减免损失」等反馈全部静默丢失。
+        if (!bonusTriggers.isEmpty()) {
+            eventDesc += "\n" + String.join("\n", bonusTriggers);
+        }
 
         // 旅行消耗天数: 4 + distance/100 + danger/20（2026-06-21 调整：增加基础耗时和距离权重，不同路线更有区分）
         int travelDays = 4 + route.getDistance() / 100 + route.getDangerLevel() / 20;

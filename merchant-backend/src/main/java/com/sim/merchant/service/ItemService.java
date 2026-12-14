@@ -88,34 +88,6 @@ public class ItemService {
         }
     }
 
-    @Transactional
-    public PlayerItem equip(Integer userId, String itemType, String itemName,
-                             String effectType, BigDecimal effectValue) {
-        // 找空槽位
-        Integer emptySlot = null;
-        List<PlayerItem> items = playerItemMapper.findByUserId(userId);
-        for (int i = 1; i <= 10; i++) {
-            final int slot = i;
-            if (items.stream().noneMatch(it -> it.getSlotIndex() == slot)) {
-                emptySlot = i;
-                break;
-            }
-        }
-        if (emptySlot == null) throw new RuntimeException("道具背包已满(10格)，请先丢弃一些");
-
-        PlayerItem item = new PlayerItem();
-        item.setUserId(userId);
-        item.setSlotIndex(emptySlot);
-        item.setItemType(itemType);
-        item.setItemName(itemName);
-        item.setEffectType(effectType);
-        item.setEffectValue(effectValue);
-        item.setQuantity(1);
-        item.setIsConsumable(0);
-        playerItemMapper.insert(item);
-        return item;
-    }
-
     /** 纵深防御：负数会让 quantity = quantity - (-x) 越用越多。 */
     private void validateQuantity(Integer quantity) {
         if (quantity == null || quantity <= 0) {

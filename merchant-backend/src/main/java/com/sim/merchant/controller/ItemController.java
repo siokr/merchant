@@ -6,9 +6,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
-import java.util.Map;
-
+/**
+ * 道具列表 / 使用 / 丢弃。
+ *
+ * <p>整改前这里有一个 {@code POST /equip}：接受客户端传来的
+ * itemType / itemName / effectType / effectValue 直接生成一件装备。
+ * 玩法里并不存在「手动装备」这个动作（道具由旅行事件或酒馆获得后即生效），
+ * 前端也从未调用，因此已删除（ROADMAP T1.3 / T3.6）。</p>
+ */
 @RestController
 @RequestMapping("/api/item")
 @RequiredArgsConstructor
@@ -41,25 +46,5 @@ public class ItemController {
         } catch (RuntimeException e) {
             return Result.fail(e.getMessage());
         }
-    }
-
-    /**
-     * 装备接口。
-     *
-     * @deprecated 玩法中没有「手动装备」这个动作（道具通过旅行事件自动获得），
-     *             且该方法直接接受客户端传入的 effectValue，属于越权入口。
-     *             计划在 ROADMAP.md T3.6 中删除；此处暂不做改动以免影响现有调用。
-     */
-    @Deprecated
-    @PostMapping("/equip")
-    public Result equip(@RequestAttribute Integer userId,
-                        @RequestBody Map<String, Object> body) {
-        return Result.success(itemService.equip(
-            userId,
-            (String) body.get("itemType"),
-            (String) body.get("itemName"),
-            (String) body.get("effectType"),
-            new BigDecimal(body.get("effectValue").toString())
-        ));
     }
 }

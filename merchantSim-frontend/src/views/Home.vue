@@ -38,6 +38,13 @@
           </div>
         </div>
 
+        <!-- 进行中的委托（点击回到酒馆布告） -->
+        <div v-if="activeQuests.length > 0" class="quest-strip" @click="goQuestBoard">
+          <span class="quest-strip-tag font-display">委托 {{ activeQuests.length }}/3</span>
+          <span class="quest-strip-line">{{ activeQuestLine }}</span>
+          <ChevronRight :size="14" :stroke-width="1.5" />
+        </div>
+
         <!-- Trade Map area -->
         <div class="atlas-panel merchant-panel">
           <TradeMap
@@ -230,11 +237,12 @@ import { ref, computed, onMounted, watch, inject, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { playerStore, syncFromServer, checkNewAchievements } from '../store/playerStore'
 import { getUser } from '../util/auth'
-import { getRoutes, doTravel, getTravelLogs, getPlayerStatus, doRest, getMyGoods, getAchievements, getLatestReport } from '../util/api'
+import { getRoutes, doTravel, getTravelLogs, getPlayerStatus, doRest, getMyGoods, getAchievements, getLatestReport, getMyQuests } from '../util/api'
+import { normalizeQuest, questSummary } from '../util/questView'
 import { showToast } from 'vant'
 import {
   Building2, Coins, ArrowRight, Bed, Tent, Sparkles, Star,
-  AlertTriangle, ChevronDown, Heart, CheckCircle2, Calendar
+  AlertTriangle, ChevronDown, Heart, CheckCircle2, Calendar, ChevronRight
 } from 'lucide-vue-next'
 
 // Components
@@ -455,6 +463,23 @@ async function loadLogs() {
   if (res.success) logs.value = res.data
 }
 
+// ===== 进行中的委托（商路页顶部提示条） =====
+const activeQuests = ref([])
+const activeQuestLine = computed(() => activeQuests.value.map(questSummary).join('；'))
+
+async function loadQuests() {
+  try {
+    const res = await getMyQuests()
+    if (res && res.success) activeQuests.value = (res.data || []).map(normalizeQuest)
+  } catch {
+    // 错误提示已由 util/http.js 统一处理
+  }
+}
+
+function goQuestBoard() {
+  router.replace({ path: '/home', query: { tab: 'tavern' } })
+}
+
 async function handleTravel() {
   if (!selectedRouteId.value) return
   traveling.value = true
@@ -466,6 +491,7 @@ async function handleTravel() {
       await refreshStatus()
       await loadLogs()
       await loadRoutes()
+      await loadQuests()
       const newAch = await checkNewAchievements({ getAchievements })
       if (newAch.length > 0) {
         triggerAchievement(newAch[0])
@@ -505,6 +531,7 @@ onMounted(async () => {
   await refreshStatus()
   await loadRoutes()
   await loadLogs()
+  await loadQuests()
 })
 </script>
 
@@ -1046,5 +1073,34 @@ onMounted(async () => {
   .depart-btn:not(:disabled)::after {
     animation: none;
   }
+}
+
+/* 进行中的委托提示条 */
+.quest-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 10px;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--gold-dark);
+  background: var(--amber-bg);
+  border: 1px solid var(--border-gold-etched);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.quest-strip-tag {
+  font-weight: 700;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.quest-strip-line {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

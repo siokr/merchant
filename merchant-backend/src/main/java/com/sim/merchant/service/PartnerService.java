@@ -7,9 +7,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * 伙伴的查询与解雇。
+ *
+ * <p>伙伴的「获得」只发生在服务端规则内：旅行事件池（{@code TravelService.PARTNER_POOL}）
+ * 或酒馆雇佣（{@code TavernService.hireGuard}）。整改前这里还有
+ * {@code hire}/{@code replace} 两个接受客户端 effectValue 的方法，已删除（ROADMAP T1.3）。</p>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -22,54 +28,11 @@ public class PartnerService {
     }
 
     @Transactional
-    public PlayerPartner hire(Integer userId, String partnerType, String partnerName,
-                               String effectType, BigDecimal effectValue) {
-        // 找空槽位
-        Integer emptySlot = null;
-        for (int i = 1; i <= 3; i++) {
-            if (playerPartnerMapper.findBySlot(userId, i) == null) {
-                emptySlot = i;
-                break;
-            }
-        }
-        if (emptySlot == null) throw new RuntimeException("伙伴槽位已满(3个)，请先解雇一个");
-
-        PlayerPartner p = new PlayerPartner();
-        p.setUserId(userId);
-        p.setSlotIndex(emptySlot);
-        p.setPartnerType(partnerType);
-        p.setPartnerName(partnerName);
-        p.setEffectType(effectType);
-        p.setEffectValue(effectValue);
-        p.setAcquireDesc("通过事件获得");
-        playerPartnerMapper.insert(p);
-        return p;
-    }
-
-    @Transactional
-    public PlayerPartner replace(Integer userId, Integer slotIndex, String partnerType,
-                                  String partnerName, String effectType,
-                                  BigDecimal effectValue) {
-        PlayerPartner existing = playerPartnerMapper.findBySlot(userId, slotIndex);
-        if (existing != null) playerPartnerMapper.deleteById(existing.getId());
-
-        PlayerPartner p = new PlayerPartner();
-        p.setUserId(userId);
-        p.setSlotIndex(slotIndex);
-        p.setPartnerType(partnerType);
-        p.setPartnerName(partnerName);
-        p.setEffectType(effectType);
-        p.setEffectValue(effectValue);
-        p.setAcquireDesc("替换获得");
-        playerPartnerMapper.insert(p);
-        return p;
-    }
-
-    @Transactional
     public void dismiss(Integer userId, Integer partnerId) {
         PlayerPartner p = playerPartnerMapper.selectById(partnerId);
-        if (p == null || !p.getUserId().equals(userId))
+        if (p == null || !p.getUserId().equals(userId)) {
             throw new RuntimeException("伙伴不存在");
+        }
         playerPartnerMapper.deleteById(partnerId);
     }
 }

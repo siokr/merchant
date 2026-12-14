@@ -80,6 +80,25 @@
         </div>
         <ChevronRight :size="16" :stroke-width="1.5" class="menu-arrow" />
       </div>
+
+      <div class="menu-divider"></div>
+
+      <div class="menu-group-label font-display">委托</div>
+
+      <div class="menu-item" @click="openQuestBoard">
+        <div class="menu-icon-wrap quest">
+          <ScrollText :size="22" :stroke-width="1.5" />
+        </div>
+        <div class="menu-info">
+          <span class="menu-title">委托布告</span>
+          <span class="menu-sub">接取商队委托 / 送达指定城市换取赏金</span>
+        </div>
+        <ChevronRight :size="16" :stroke-width="1.5" class="menu-arrow" />
+      </div>
+      <div v-if="activeQuests.length > 0" class="quest-hint" @click="openQuestBoard">
+        <span class="quest-hint-count">进行中 {{ activeQuests.length }}/3</span>
+        <span class="quest-hint-line">{{ activeQuestLine }}</span>
+      </div>
     </div>
 
     <!-- Price results -->
@@ -148,14 +167,67 @@
         </div>
       </div>
     </van-dialog>
+
+    <!-- Quest board -->
+    <van-popup v-model:show="questBoardVisible" position="bottom" round :style="{ maxHeight: '84vh' }">
+      <div class="quest-board">
+        <div class="quest-board-head">
+          <h3 class="font-display">委托布告</h3>
+          <span class="quest-city">{{ playerStore.currentCityName }}</span>
+        </div>
+
+        <div v-if="activeQuests.length > 0" class="quest-section">
+          <div class="quest-section-title">进行中（{{ activeQuests.length }}/3）</div>
+          <div v-for="q in activeQuests" :key="'a' + q.id" class="quest-card is-active">
+            <div class="q-row">
+              <span class="q-title font-display">{{ q.title }}</span>
+              <span class="q-reward">+{{ q.reward }}💰</span>
+            </div>
+            <div class="q-desc">
+              携带 <b>{{ q.goodsName }} ×{{ q.requiredQty }}</b> 抵达 <b>{{ q.toCityName }}</b> 即可自动结算
+            </div>
+            <div class="q-foot">
+              <span class="q-expire">{{ formatRemaining(remainingMinutes(q.expiresAt)) }}</span>
+              <button class="q-btn ghost" @click="onAbandon(q)">放弃</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quest-section">
+          <div class="quest-section-title">本城可接（{{ availableQuests.length }}）</div>
+          <div v-if="availableQuests.length === 0" class="q-empty">
+            本城暂时没有新的委托，去别的城市看看吧。
+          </div>
+          <div v-for="q in availableQuests" :key="'o' + q.templateId" class="quest-card">
+            <div class="q-row">
+              <span class="q-title font-display">{{ q.title }}</span>
+              <span class="q-reward">+{{ q.reward }}💰</span>
+            </div>
+            <div v-if="q.description" class="q-desc muted">{{ q.description }}</div>
+            <div class="q-meta">
+              <span>{{ q.goodsName }} ×{{ q.requiredQty }} → {{ q.toCityName }}</span>
+              <span class="q-diff">{{ difficultyStars(q.difficulty) }}</span>
+            </div>
+            <div class="q-foot">
+              <span class="q-expire">{{ q.timeLimitMin }} 分钟内送达 · 声望 +{{ q.rewardReputation }}</span>
+              <button class="q-btn" :disabled="!q.canAccept" @click="onAccept(q)">
+                {{ q.canAccept ? '接取' : '已满 3 单' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </van-popup>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { showToast } from 'vant'
-import { TrendingUp, MapPin, MessageCircle, ChevronRight, Shield, Gem, SearchCheck, Clock, Info } from 'lucide-vue-next'
+import { ref, computed, onMounted } from 'vue'
+import { showToast, showConfirmDialog } from 'vant'
+import { TrendingUp, MapPin, MessageCircle, ChevronRight, Shield, Gem, SearchCheck, Clock, Info, ScrollText } from 'lucide-vue-next'
 import { inquireTavernPrice, inquireTavernPriceDeep, inquireTavernRoute, getTavernGossip, hireGuard, buyTavernItem } from '../util/api.js'
+import { getAvailableQuests, acceptQuest, getMyQuests, abandonQuest } from '../util/api.js'
+import { normalizeQuest, remainingMinutes, formatRemaining, difficultyStars, questSummary } from '../util/questView.js'
 import { playerStore, syncFromServer } from '../store/playerStore'
 import { getPlayerStatus, getPartners, getItems } from '../util/api.js'
 import { getFreeLimitText, formatSourceMeta } from '../util/tavernFreeLimit.js'
@@ -253,6 +325,62 @@ async function doBuyItem() {
     }
   } catch { showToast('购买失败') }
 }
+
+// ===== 委托布告 =====
+const questBoardVisible = ref(false)
+const availableQuests = ref([])
+const activeQuests = ref([])
+const activeQuestLine = computed(() => activeQuests.value.map(questSummary).join('；'))
+
+async function loadQuests() {
+  try {
+    const [avail, mine] = await Promise.all([getAvailableQuests(), getMyQuests()])
+    if (avail && avail.success) availableQuests.value = (avail.data || []).map(normalizeQuest)
+    if (mine && mine.success) activeQuests.value = (mine.data || []).map(normalizeQuest)
+  } catch {
+    // 错误提示已由 util/http.js 统一处理
+  }
+}
+
+async function openQuestBoard() {
+  await loadQuests()
+  questBoardVisible.value = true
+}
+
+async function onAccept(q) {
+  try {
+    const r = await acceptQuest(q.templateId)
+    if (r && r.success) {
+      showToast(`已接取：${q.title}`)
+      await loadQuests()
+    } else {
+      showToast((r && r.msg) || '接取失败')
+    }
+  } catch {
+    // 已提示
+  }
+}
+
+async function onAbandon(q) {
+  try {
+    await showConfirmDialog({ title: '放弃委托', message: `确定要放弃「${q.title}」吗？` })
+  } catch {
+    return // 用户点了取消
+  }
+  try {
+    const r = await abandonQuest(q.id)
+    if (r && r.success) {
+      showToast('已放弃')
+      await loadQuests()
+    } else {
+      showToast((r && r.msg) || '放弃失败')
+    }
+  } catch {
+    // 已提示
+  }
+}
+
+onMounted(loadQuests)
 </script>
 
 <style scoped>
@@ -441,4 +569,70 @@ async function doBuyItem() {
   border-radius: var(--radius-sm);
   font-family: var(--font-display);
 }
+
+/* ===== 委托布告 ===== */
+.menu-icon-wrap.quest {
+  background: rgba(122, 90, 16, 0.10);
+  color: var(--gold-dark);
+}
+
+.quest-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 14px 12px;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--gold-dark);
+  background: var(--amber-bg);
+  border: 1px solid var(--border-gold-etched);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.quest-hint-count { font-family: var(--font-display); font-weight: 700; white-space: nowrap; }
+.quest-hint-line { color: var(--ink-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.quest-board { padding: 18px 16px 24px; max-height: 82vh; overflow-y: auto; }
+.quest-board-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.quest-board-head h3 { margin: 0; font-size: 18px; color: var(--ink-900); letter-spacing: 2px; }
+.quest-city { font-size: 12px; color: var(--ink-500); }
+
+.quest-section { margin-bottom: 16px; }
+.quest-section-title { font-size: 11px; letter-spacing: 1px; color: var(--ink-500); margin-bottom: 8px; }
+
+.quest-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.quest-card.is-active { border-color: var(--border-gold-etched); background: var(--amber-bg); }
+
+.q-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.q-title { font-size: 15px; font-weight: 700; color: var(--ink-900); }
+.q-reward { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--gold-dark); white-space: nowrap; }
+.q-desc { font-size: 12px; line-height: 1.6; color: var(--ink-600); margin-top: 4px; }
+.q-desc.muted { color: var(--ink-500); }
+.q-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-700); margin-top: 6px; }
+.q-diff { color: var(--gold-dark); letter-spacing: 1px; }
+.q-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px; }
+.q-expire { font-size: 11px; color: var(--ink-500); }
+.q-empty { font-size: 12px; color: var(--ink-400); padding: 14px 4px; text-align: center; }
+
+.q-btn {
+  border: 1px solid var(--gold-dark);
+  background: var(--gold-dark);
+  color: #fffaf0;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  border-radius: var(--radius-btn-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.q-btn:active { transform: scale(0.96); }
+.q-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.q-btn.ghost { background: transparent; color: var(--gold-dark); }
 </style>
