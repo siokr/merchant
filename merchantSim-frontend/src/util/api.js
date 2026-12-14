@@ -80,6 +80,10 @@ export const getMyQuests = () =>
 export const abandonQuest = (questId) =>
   axios.post('/quest/abandon', { questId }).then(r => r.data)
 
+// ===== 城市声望 =====
+export const getReputation = () =>
+  axios.get('/users/reputation').then(r => r.data)
+
 // ===== 排行榜增强 =====
 export const getRankByType = (type) =>
   axios.get('/users/rank/' + type).then(r => r.data)

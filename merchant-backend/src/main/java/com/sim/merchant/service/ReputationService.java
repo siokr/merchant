@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -47,12 +48,22 @@ public class ReputationService {
      */
     public List<Map<String, Object>> getReputations(Integer userId) {
         try {
-            return jdbcTemplate.queryForList(
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 "SELECT cr.city_id, c.name AS city_name, cr.reputation, cr.level " +
                 "FROM city_reputation cr JOIN city c ON cr.city_id = c.id " +
                 "WHERE cr.user_id = ? ORDER BY cr.reputation DESC",
                 userId
             );
+            // 前端要展示「本城声望给买卖带来的实际优惠」，把折扣一并算好返回，
+            // 避免前端再维护一份阈值表（与 getReputationBonus 用同一个 bonusFor）。
+            for (Map<String, Object> row : rows) {
+                int rep = row.get("reputation") instanceof Number n ? n.intValue() : 0;
+                double[] bonus = bonusFor(rep);
+                row.put("buyDiscount", BigDecimal.valueOf(bonus[0]));
+                row.put("sellBonus", BigDecimal.valueOf(bonus[1]));
+                row.put("nextLevelAt", nextLevelAt(rep));
+            }
+            return rows;
         } catch (Exception e) {
             log.warn("声望查询失败: {}", e.getMessage());
             return List.of();
@@ -74,6 +85,27 @@ public class ReputationService {
      * 获取声望等级对应的买卖折扣
      * @return [buyDiscount, sellBonus] — 例如 [-0.05, 0.03] 表示买入价降5%、卖出价涨3%
      */
+    /**
+     * 声望档位 → [买入折扣(负数=降价), 卖出加成]。
+     * 纯函数，买卖结算与前端展示共用同一份阈值。
+     */
+    static double[] bonusFor(int reputation) {
+        if (reputation >= 80) return new double[]{-0.10, 0.08};
+        if (reputation >= 60) return new double[]{-0.08, 0.05};
+        if (reputation >= 40) return new double[]{-0.05, 0.03};
+        if (reputation >= 20) return new double[]{-0.03, 0};
+        return new double[]{0, 0};
+    }
+
+    /** 下一档门槛声望值；已满级（>=80）返回 null */
+    static Integer nextLevelAt(int reputation) {
+        if (reputation < 20) return 20;
+        if (reputation < 40) return 40;
+        if (reputation < 60) return 60;
+        if (reputation < 80) return 80;
+        return null;
+    }
+
     public double[] getReputationBonus(Integer userId, Integer cityId) {
         try {
             List<Map<String, Object>> rows = jdbcTemplate.queryForList(
@@ -82,11 +114,7 @@ public class ReputationService {
             );
             if (rows.isEmpty()) return new double[]{0, 0};
             int rep = ((Number) rows.get(0).get("reputation")).intValue();
-            if (rep >= 80) return new double[]{-0.10, 0.08};
-            if (rep >= 60) return new double[]{-0.08, 0.05};
-            if (rep >= 40) return new double[]{-0.05, 0.03};
-            if (rep >= 20) return new double[]{-0.03, 0};
-            return new double[]{0, 0};
+            return bonusFor(rep);
         } catch (Exception e) {
             log.warn("声望加成查询失败: {}", e.getMessage());
             return new double[]{0, 0};

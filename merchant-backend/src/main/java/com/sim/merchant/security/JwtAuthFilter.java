@@ -1,5 +1,6 @@
 package com.sim.merchant.security;
 
+import com.sim.merchant.mapper.UserMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +37,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -44,7 +46,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
             Integer userId = jwtService.parseUserId(header.substring(BEARER_PREFIX.length()).trim());
-            if (userId != null) {
+            // 令牌签名有效不代表账号还在：重置数据库 / 删号之后，旧令牌里的 userId
+            // 可能已经查不到用户。这种情况按「未认证」处理（返回 401 让前端回登录页），
+            // 而不是放行后在业务层 NPE 变成 500。
+            if (userId != null && userMapper.findUserById(userId) != null) {
                 request.setAttribute(USER_ID_ATTRIBUTE, userId);
                 UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(

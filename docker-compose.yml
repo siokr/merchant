@@ -1,0 +1,50 @@
+# 一条命令启动全栈：MySQL + Spring Boot 后端 + nginx 托管的前端
+#
+#   docker compose up --build
+#   打开 http://localhost:8080
+#
+# 首次启动时 Flyway 会在空的 MySQL 里自动建表并写入世界初始数据。
+# 数据库结构/种子数据分别见 merchant-backend/src/main/resources/db/migration/
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-merchant_dev_password}
+      MYSQL_DATABASE: merchant_sim
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  backend:
+    build: ./merchant-backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:mysql://db:3306/merchant_sim?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-merchant_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-please-change-this-dev-secret-before-anything-public}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./merchantSim-frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql-data:

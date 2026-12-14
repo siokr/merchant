@@ -38,6 +38,17 @@
         <MapPin :size="14" :stroke-width="1.5" />
         当前所在地：{{ currentCity?.cityName }}
       </div>
+      <div v-if="currentCity" class="reputation-strip">
+        <span class="rep-level font-display">{{ currentReputation.level }}</span>
+        <span class="rep-value">声望 {{ currentReputation.reputation }}</span>
+        <span v-if="repHasBonus" class="rep-bonus">
+          买入 {{ formatRate(currentReputation.buyDiscount) }} · 卖出 {{ formatRate(currentReputation.sellBonus) }}
+        </span>
+        <span v-else class="rep-bonus muted">本城暂无交易优惠</span>
+        <span v-if="currentReputation.nextLevelAt" class="rep-next">
+          再 {{ currentReputation.nextLevelAt - currentReputation.reputation }} 点升级
+        </span>
+      </div>
       <div class="price-table" v-if="currentCity?.goods?.length">
         <div class="table-header">
           <span class="col-name">商品</span>
@@ -46,15 +57,35 @@
           <span class="col-supply">库存</span>
           <span class="col-reason">价格说明</span>
         </div>
-        <div v-for="g in currentCity.goods" :key="g.goodsId" class="table-row" @click="showBuyDialog(g)">
-          <span class="col-name">{{ g.goodsName }}</span>
-          <span class="col-price buy">{{ g.buy_price }}</span>
-          <span class="col-price sell">{{ g.sell_price }}</span>
-          <span class="col-supply">{{ g.supply }}</span>
-          <span class="col-reason">
-            <span v-for="rt in getPriceReasonTags(g)" :key="rt.type" class="rtag" :class="rt.type">{{ rt.label }}</span>
-          </span>
-        </div>
+        <template v-for="g in currentCity.goods" :key="g.goodsId">
+          <div class="table-row" :class="{ open: expandedGoodsId === g.goodsId }" @click="showBuyDialog(g)">
+            <span class="col-name">{{ g.goodsName }}</span>
+            <span class="col-price buy">{{ g.buy_price }}</span>
+            <span class="col-price sell">{{ g.sell_price }}</span>
+            <span class="col-supply">{{ g.supply }}</span>
+            <span class="col-reason">
+              <span v-for="rt in getPriceReasonTags(g)" :key="rt.type" class="rtag" :class="rt.type">{{ rt.label }}</span>
+              <button
+                class="why-btn"
+                :class="{ active: expandedGoodsId === g.goodsId }"
+                title="这个价格怎么来的？"
+                @click.stop="toggleBreakdown(g)"
+              >?</button>
+            </span>
+          </div>
+          <div v-if="expandedGoodsId === g.goodsId" class="breakdown">
+            <div class="bd-head">
+              <span class="bd-title font-display">为什么是 {{ g.buy_price }} ？</span>
+              <span class="bd-snapshot">快照 {{ formatSnapshotTime(g.priceExplanation?.snapshotTime) }} · 每 {{ g.priceExplanation?.bucketMinutes || 5 }} 分钟更新</span>
+            </div>
+            <div v-for="row in buildPriceBreakdown(g)" :key="row.key" class="bd-row">
+              <span class="bd-label">{{ row.label }}</span>
+              <span class="bd-value" :class="row.tone">{{ row.value }}</span>
+              <span class="bd-hint">{{ row.hint }}</span>
+            </div>
+            <div class="bd-foot">展示价与成交价来自同一段计算（getShopPrices），所见即所付。</div>
+          </div>
+        </template>
         <button class="shop-cta font-display" @click="goToShop">
           <ShoppingCart :size="14" :stroke-width="1.5" />
           前往商店采购
@@ -142,8 +173,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { playerStore, syncFromServer, checkNewAchievements } from '../store/playerStore'
-import { getMarketIntel, buyGoods, getPlayerStatus, getAchievements } from '../util/api'
+import { getMarketIntel, buyGoods, getPlayerStatus, getAchievements, getReputation } from '../util/api'
 import { getPriceReasonTags, getSourceTypeLabel, getReliabilityLabel, eventIconName, eventTypeLabel } from '../util/priceReasons'
+import { buildPriceBreakdown, formatSnapshotTime, formatRate } from '../util/priceBreakdown'
 import { showToast } from 'vant'
 import {
   Coins,
@@ -169,6 +201,23 @@ const activeEvents = ref([])
 const buyVisible = ref(false)
 const selectedGoods = ref(null)
 const buyQty = ref(1)
+
+// 「为什么是这个价」展开的商品 id
+const expandedGoodsId = ref(null)
+
+// 各城声望（/api/users/reputation），用于展示本城等级与买卖优惠
+const reputations = ref([])
+const currentReputation = computed(() => {
+  const cityId = currentCity.value && currentCity.value.cityId
+  const hit = reputations.value.find(r => Number(r.city_id) === Number(cityId))
+  return hit || { level: '陌生人', reputation: 0, buyDiscount: 0, sellBonus: 0, nextLevelAt: 20 }
+})
+const repHasBonus = computed(() =>
+  Number(currentReputation.value.buyDiscount) !== 0 || Number(currentReputation.value.sellBonus) !== 0)
+
+function toggleBreakdown(g) {
+  expandedGoodsId.value = expandedGoodsId.value === g.goodsId ? null : g.goodsId
+}
 
 const maxBuyQty = computed(() => (selectedGoods.value && selectedGoods.value.supply) ? selectedGoods.value.supply : 1)
 const totalCost = computed(() => (selectedGoods.value?.buy_price || 0) * buyQty.value)
@@ -212,12 +261,13 @@ async function confirmBuy() {
       if (stats.success) syncFromServer(stats.data)
       const newAch = await checkNewAchievements({ getAchievements })
       if (newAch.length > 0) showToast(newAch[0] + ' 成就解锁')
-      const intelRes = await getMarketIntel()
+      const [intelRes, repRes] = await Promise.all([getMarketIntel(), getReputation()])
       if (intelRes.success) {
         currentCity.value = intelRes.data.currentCity
         tavernIntelList.value = intelRes.data.tavernIntel || []
         activeEvents.value = intelRes.data.activeEvents || []
       }
+      if (repRes && repRes.success) reputations.value = repRes.data || []
     } else { showToast(res.msg) }
   } catch { showToast('购买失败') }
 }
@@ -228,12 +278,13 @@ function goToShop() {
 
 async function loadIntel() {
   try {
-    const res = await getMarketIntel()
+    const [res, rep] = await Promise.all([getMarketIntel(), getReputation()])
     if (res.success) {
       currentCity.value = res.data.currentCity
       tavernIntelList.value = res.data.tavernIntel || []
       activeEvents.value = res.data.activeEvents || []
     }
+    if (rep && rep.success) reputations.value = rep.data || []
   } catch { showToast('加载失败') }
 }
 
@@ -619,4 +670,99 @@ onMounted(loadIntel)
 .dlg-note { font-size: 11px; color: var(--ink-500); line-height: 1.5; margin: 6px 0 0; }
 .green { color: var(--jade); font-weight: 700; }
 .red { color: var(--cinnabar); font-weight: 700; }
+
+/* ===== 价格解释层：为什么是这个价 ===== */
+.why-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0;
+  border: 1px solid var(--border-gold-etched);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gold-dark);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.why-btn.active {
+  background: var(--gold-dark);
+  color: #fffaf0;
+}
+
+.table-row.open {
+  background: rgba(201, 168, 76, 0.08);
+}
+
+.breakdown {
+  margin: 2px 0 8px;
+  padding: 10px 12px 8px;
+  background: var(--amber-bg);
+  border: 1px solid var(--border-gold-etched);
+  border-radius: var(--radius-md);
+  font-size: 11px;
+}
+.bd-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.bd-title { font-size: 13px; font-weight: 700; color: var(--gold-dark); letter-spacing: 0.5px; }
+.bd-snapshot { font-size: 10px; color: var(--ink-500); white-space: nowrap; }
+
+.bd-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px dashed rgba(122, 90, 16, 0.18);
+}
+.bd-label { flex: 0 0 76px; color: var(--ink-700); font-weight: 600; }
+.bd-value { flex: 0 0 52px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bd-value.up { color: var(--cinnabar); }
+.bd-value.down { color: var(--jade); }
+.bd-value.neutral { color: var(--ink-600); }
+.bd-hint { flex: 1; color: var(--ink-500); line-height: 1.4; }
+
+.bd-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(122, 90, 16, 0.18);
+  font-size: 10px;
+  color: var(--ink-500);
+}
+
+/* ===== 城市声望条 ===== */
+.reputation-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 2px 0 10px;
+  padding: 7px 10px;
+  font-size: 11px;
+  color: var(--ink-600);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+.rep-level {
+  padding: 1px 8px;
+  border-radius: var(--radius-badge);
+  background: var(--gold-dark);
+  color: #fffaf0;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.rep-value { font-variant-numeric: tabular-nums; color: var(--ink-800); }
+.rep-bonus { color: var(--jade); font-weight: 600; }
+.rep-bonus.muted { color: var(--ink-500); font-weight: 400; }
+.rep-next { margin-left: auto; color: var(--ink-500); }
 </style>

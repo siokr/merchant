@@ -1,0 +1,6 @@
+target
+uploads
+*.log
+src/main/resources/application-local.yml
+.idea
+.vscode
